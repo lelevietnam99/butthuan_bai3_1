@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn Tập Bút Thuận (Thứ Tự Nét) - Hán Cổ</title>
+    <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #fdfdfd;
+            --text-color: #333;
+            --primary: #c0392b; /* Đỏ đun truyền thống */
+            --secondary: #2c3e50;
+            --card-bg: #fff;
+        }
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid var(--primary); padding-bottom: 10px; }
+        h1 { color: var(--primary); font-size: 1.8rem; margin-bottom: 5px; }
+        .instruction { font-size: 1.1rem; font-weight: bold; font-family: Arial, sans-serif; color: #555; }
+        
+        /* Lưới danh sách chữ */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .char-card {
+            background-color: var(--card-bg);
+            border: 2px solid #eee;
+            border-radius: 10px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .char-card:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: 0 5px 10px rgba(0,0,0,0.1); }
+        .card-hanzi { font-size: 2.5rem; font-family: 'Kaiti', 'SimSun', serif; font-weight: bold; color: var(--secondary); margin-bottom: 5px; }
+        .card-pinyin { font-size: 1rem; font-family: Arial, sans-serif; color: #7f8c8d; font-weight: bold; }
+
+        /* Cửa sổ Modal Tập Viết */
+        .modal {
+            display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.7); align-items: center; justify-content: center;
+        }
+        .modal.active { display: flex; animation: fadeIn 0.3s; }
+        .modal-content {
+            background-color: #fff; width: 95%; max-width: 500px; padding: 25px; border-radius: 15px;
+            position: relative; display: flex; flex-direction: column; align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .close-btn { position: absolute; top: 10px; right: 15px; font-size: 30px; cursor: pointer; color: #aaa; font-weight: bold; }
+        .close-btn:hover { color: #333; }
+        
+        .modal-header { text-align: center; margin-bottom: 20px; width: 100%; }
+        .modal-title { font-size: 1.5rem; color: var(--primary); font-family: Arial, sans-serif; font-weight: bold; margin: 0; }
+        
+        /* Khu vực bảng viết */
+        #writer-target {
+            background-color: #f9f9f9;
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            cursor: crosshair;
+        }
+
+        /* Nút điều khiển */
+        .controls { display: flex; gap: 10px; margin-bottom: 20px; width: 100%; justify-content: center; flex-wrap: wrap;}
+        .btn {
+            padding: 10px 15px; font-size: 1rem; border: none; border-radius: 6px; cursor: pointer;
+            font-weight: bold; font-family: Arial, sans-serif; transition: 0.2s; color: white;
+        }
+        .btn-animate { background-color: #3498db; }
+        .btn-animate:hover { background-color: #2980b9; }
+        .btn-quiz { background-color: #27ae60; }
+        .btn-quiz:hover { background-color: #219a52; }
+        .btn-reset { background-color: #95a5a6; }
+        .btn-reset:hover { background-color: #7f8c8d; }
+
+        /* Giải thích */
+        .explanation-box {
+            width: 100%; background-color: #fff8e1; padding: 15px; border-left: 4px solid #f39c12; 
+            border-radius: 4px; font-size: 1.05rem; font-family: Arial, sans-serif; box-sizing: border-box;
+        }
+        .mnemonic-label { font-weight: bold; color: #d35400; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>BÀI KIỂM TRA LẦN 6 - HÁN CỔ</h1>
+        <p class="instruction">I. Viết các chữ dưới đây theo bút thuận (Click vào chữ để mở bảng tập viết)</p>
+    </header>
+
+    <div class="grid" id="charGrid"></div>
+
+    <div id="writerModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <div class="modal-header">
+                <p class="modal-title" id="modalTitle">Chữ Hán</p>
+            </div>
+            
+            <div id="writer-target"></div>
+            
+            <div class="controls">
+                <button class="btn btn-animate" id="btnAnimate">👁️ Viết mẫu</button>
+                <button class="btn btn-quiz" id="btnQuiz">✍️ Tự tập viết</button>
+                <button class="btn btn-reset" id="btnReset">🔄 Làm lại</button>
+            </div>
+
+            <div class="explanation-box">
+                <span class="mnemonic-label">Mẹo ghi nhớ (Mnemonics):</span>
+                <span id="modalMnemonic">Đang cập nhật...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dữ liệu 25 chữ Hán từ đề bài
+        const charsData = [
+            { h: "佛", p: "Phật", m: "Gồm bộ Nhân 亻 (người) và chữ Phất 弗. Người giác ngộ thành Phật." },
+            { h: "法", p: "Pháp", m: "Gồm bộ Thủy 氵 (nước) và chữ Khứ 去 (đi). Đạo lý tự nhiên như nước chảy." },
+            { h: "土", p: "Thổ", m: "Tượng hình đống đất mọc lên từ mặt đất." },
+            { h: "父", p: "Phụ", m: "Tượng hình hai tay cầm cây roi dạy dỗ con cái." },
+            { h: "旦", p: "Đán", m: "Mặt trời (Nhật 日) vừa nhô lên khỏi đường chân trời (Nhất 一), chỉ buổi sáng sớm." },
+            { h: "青", p: "Thanh", m: "Màu xanh của cây cỏ mọc lên từ giếng." },
+            { h: "夫", p: "Phu", m: "Người đàn ông (Đại 大) đã trưởng thành, búi tóc cắm trâm (Nhất 一) lên đầu." },
+            { h: "木", p: "Mộc", m: "Tượng hình cái cây có rễ, có cành." },
+            { h: "同", p: "Đồng", m: "Mọi người cùng một miệng (Khẩu 口) nói ra trong một khung, chỉ sự đồng tình, giống nhau." },
+            { h: "全", p: "Toàn", m: "Chữ Nhập 入 (vào) trên chữ Ngọc 玉. Gom hết ngọc quý vào kho là hoàn toàn, đầy đủ." },
+            { h: "明", p: "Minh", m: "Mặt trời (Nhật) và mặt trăng (Nguyệt) đi cùng nhau tạo nên sự sáng sủa." },
+            { h: "行", p: "Hành", m: "Tượng hình ngã tư đường, chỉ việc đi lại, hành động." },
+            { h: "言", p: "Ngôn", m: "Lời nói phát ra từ miệng (Khẩu 口)." },
+            { h: "用", p: "Dụng", m: "Tượng hình cái chuông hoặc thùng gỗ để sử dụng." },
+            { h: "立", p: "Lập", m: "Tượng hình người đang đứng dang hai chân trên mặt đất." },
+            { h: "因", p: "Nhân", m: "Người (Đại 大) bị vây hãm trong khung (Vi 囗), có nguyên nhân mới bị vậy." },
+            { h: "田", p: "Điền", m: "Tượng hình thửa ruộng chia thành nhiều ô vuông." },
+            { h: "火", p: "Hỏa", m: "Tượng hình ngọn lửa bùng cháy." },
+            { h: "力", p: "Lực", m: "Tượng hình cánh tay cuồn cuộn cơ bắp hoặc cái cày dùng sức." },
+            { h: "近", p: "Cận", m: "Bộ Xước 辶 (bước đi) và chữ Cân 斤. Khoảng cách gần." },
+            { h: "交", p: "Giao", m: "Người bắt chéo chân, tượng trưng cho sự giao cắt, giao thiệp." },
+            { h: "天", p: "Thiên", m: "Bầu trời bao la ở trên đầu người lớn (Đại 大)." },
+            { h: "士", p: "Sĩ", m: "Chữ Thập 十 trên chữ Nhất 一. Người học một biết mười là kẻ sĩ." },
+            { h: "右", p: "Hữu", m: "Bộ Thủ 𠂇 (tay) và chữ Khẩu 口 (miệng). Bàn tay phải dùng để đưa thức ăn vào miệng." },
+            { h: "目", p: "Mục", m: "Tượng hình con mắt nằm dọc." }
+        ];
+
+        // Khởi tạo lưới danh sách
+        const grid = document.getElementById('charGrid');
+        charsData.forEach((item, index) => {
+            grid.innerHTML += `
+                <div class="char-card" onclick="openWriter(${index})">
+                    <div class="card-hanzi">${item.h}</div>
+                    <div class="card-pinyin">${item.p}</div>
+                </div>
+            `;
+        });
+
+        // Xử lý Hanzi Writer
+        let writer;
+        const modal = document.getElementById('writerModal');
+        const targetDiv = document.getElementById('writer-target');
+
+        function openWriter(index) {
+            const data = charsData[index];
+            document.getElementById('modalTitle').textContent = `${data.h} - ${data.p}`;
+            document.getElementById('modalMnemonic').textContent = data.m;
+            
+            // Xóa nội dung cũ trước khi vẽ chữ mới
+            targetDiv.innerHTML = ''; 
+            
+            // Khởi tạo bảng vẽ
+            writer = HanziWriter.create('writer-target', data.h, {
+                width: 200,
+                height: 200,
+                padding: 5,
+                strokeColor: '#c0392b', // Màu nét chữ khi vẽ
+                radicalColor: '#2980b9', // Màu bộ thủ
+                showOutline: true,
+                outlineColor: '#eee',
+                delayBetweenStrokes: 200
+            });
+
+            modal.classList.add('active');
+        }
+
+        // Đóng modal
+        function closeModal() {
+            modal.classList.remove('active');
+            if(writer) writer.cancelQuiz(); // Dừng bài quiz nếu đang chạy
+        }
+        window.onclick = function(event) { if (event.target == modal) closeModal(); }
+
+        // Gán sự kiện cho các nút điều khiển
+        document.getElementById('btnAnimate').addEventListener('click', function() {
+            writer.cancelQuiz();
+            writer.animateCharacter();
+        });
+
+        document.getElementById('btnQuiz').addEventListener('click', function() {
+            writer.quiz();
+        });
+
+        document.getElementById('btnReset').addEventListener('click', function() {
+            writer.cancelQuiz();
+            writer.showCharacter();
+        });
+    </script>
+</body>
+</html>
